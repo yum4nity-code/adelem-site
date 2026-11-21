@@ -1,7 +1,7 @@
 ---
 // Page de paiement Adelem (refonte du 2026-11-20, Gwen : « construis-le en moderne »).
 // Formulaire construit avec les éléments Stripe (Checkout Sessions, ui_mode « elements ») au lieu du formulaire
-// Stripe tout fait : paiement express en premier (Apple Pay, Google Pay, PayPal), puis coordonnées, livraison et
+// Stripe tout fait : coordonnées, livraison, puis moyens de paiement (portefeuilles en tête) et
 // carte, aux couleurs du site. Paiement, sécurité, facture et passage en « vendue » restent gérés par Stripe
 // (session créée par /api/acheter : prix du site, réservation 30 min, livraison, facture).
 import { getCollection } from 'astro:content';
@@ -71,11 +71,6 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
         <div id="paiement" data-piece={d.sanity_id ?? oeuvre.id} data-retour={fiche} data-cle={site.stripePublique}>
 
           <form class="etapes" data-formulaire novalidate>
-            <section class="express" data-express hidden aria-label="Paiement express">
-              <p class="etiquette">Paiement express</p>
-              <div id="express"></div>
-              <p class="separateur"><span>ou</span></p>
-            </section>
 
             <section class="etape" aria-labelledby="t-contact">
               <h2 id="t-contact"><span class="num">1</span>Coordonnées</h2>
@@ -249,27 +244,6 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
       afficher(actions.getSession());
       checkout.on('change', afficher);
 
-      // Paiement express : Apple Pay, Google Pay, PayPal en tête (Link et Amazon Pay masqués).
-      // On attend sa réponse avant de créer le formulaire de carte : un portefeuille affiché en express n'est pas
-      // répété dans la liste ; s'il n'y est pas (navigateur, domaine…), il reste proposé dans la liste (2026-11-21).
-      const express = checkout.createExpressCheckoutElement({
-        buttonHeight: 48,
-        buttonTheme: { applePay: 'white', googlePay: 'white', paypal: 'white' },
-        layout: { maxColumns: 2, maxRows: 2, overflow: 'never' },
-        // « always » : bouton visible même sans carte enregistrée dans le portefeuille (Google/Apple proposent alors d'en ajouter) ; 2026-11-21.
-        paymentMethods: { applePay: 'always', googlePay: 'always', paypal: 'auto', link: 'never', amazonPay: 'never', klarna: 'never' },
-      });
-      const dispoExpress = new Promise<Record<string, boolean> | null>((ok) => {
-        // Sans aucun portefeuille disponible, Stripe ne fournit pas la liste : on considère alors qu'il n'y en a aucun.
-        express.on('ready', (e: any) => { console.info('[paiement] express prêt', e?.availablePaymentMethods); ok(e?.availablePaymentMethods ?? {}); });
-        express.on('loaderror', (e: any) => { console.warn('[paiement] express indisponible', e?.error); ok({}); });
-        setTimeout(() => ok({}), 6000);
-      });
-      express.on('confirm', async (e: any) => {
-        const r = await actions.confirm({ expressCheckoutConfirmEvent: e });
-        if (r?.type === 'error') message(r.error.message);
-      });
-      express.mount('#express');
 
       // Adresse de livraison (suggestions automatiques) : le pays choisit seul le bon tarif d'envoi.
       const adresse = checkout.createShippingAddressElement();
@@ -283,16 +257,14 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
       adresse.on('ready', () => $('#adresse').classList.remove('attente-stripe'));
       adresse.mount('#adresse');
 
-      // Carte bancaire et Alma (2, 3 ou 4 fois), plus les portefeuilles absents du paiement express.
+      // Moyens de paiement : portefeuilles, carte bancaire, PayPal, Alma (2, 3 ou 4 fois).
       const disposition = { type: 'accordion', defaultCollapsed: false, radios: true, spacedAccordionItems: true };
-      const moyens = checkout.createPaymentElement({ layout: disposition });
-      dispoExpress.then((dispo) => {
-        const montres = Object.entries(dispo ?? {}).filter(([, v]) => v).map(([k]) => k);
-        $('[data-express]').hidden = montres.length === 0;
-        if (!montres.length) return;
-        try { moyens.update({ wallets: { applePay: montres.includes('applePay') ? 'never' : 'auto', googlePay: montres.includes('googlePay') ? 'never' : 'auto' } }); }
-        catch (e) { console.warn('[paiement] doublon portefeuille non retiré', e); }
-      });
+      // Portefeuilles en tête de liste (2026-11-21) : le bloc « paiement express » séparé ne s'affichait pas sur Android
+      // et ralentissait la page ; il a été retiré. Apple Pay / Google Pay / PayPal s'affichent ici quand ils sont disponibles.
+      const ordre = ['apple_pay', 'google_pay', 'card', 'paypal', 'alma'];
+      let moyens;
+      try { moyens = checkout.createPaymentElement({ layout: disposition, paymentMethodOrder: ordre }); }
+      catch (e) { console.warn('[paiement] ordre refusé', e); moyens = checkout.createPaymentElement({ layout: disposition }); }
       moyens.on('ready', () => { $('#moyens').classList.remove('attente-stripe'); payer.disabled = false; });
       moyens.mount('#moyens');
 
@@ -372,7 +344,6 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
   .mode-test { font: 500 .64rem var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--or); }
   .etapes { display: flex; flex-direction: column; gap: 30px; }
   .etapes[hidden] { display: none; }
-  .express[hidden] { display: none; }
   .etiquette { font: 400 .7rem var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--discret); text-align: center; margin-bottom: 12px; }
   .separateur { display: flex; align-items: center; gap: 14px; margin: 22px 0 0; color: var(--discret); font: italic 300 1.05rem var(--serif); }
   .separateur::before, .separateur::after { content: ''; flex: 1; height: 1px; background: var(--trait); }
