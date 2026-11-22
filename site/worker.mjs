@@ -2,9 +2,10 @@
 // tout le reste → pages statiques construites par Astro (site-astro/dist).
 import * as acheter from './api/acheter.mjs';
 import * as webhook from './api/stripe-webhook.mjs';
+import * as statut from './api/statut.mjs';
 
 const CLES = ['STRIPE_API_KEY', 'STRIPE_WEBHOOK_SECRET', 'SANITY_WRITE_TOKEN'];
-const ROUTES = { '/api/acheter': acheter, '/api/stripe-webhook': webhook };
+const ROUTES = { '/api/acheter': acheter, '/api/stripe-webhook': webhook, '/api/statut': statut };
 
 export default {
   async fetch(request, env, ctx) {

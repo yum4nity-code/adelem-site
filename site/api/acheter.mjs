@@ -121,7 +121,7 @@ async function preparer({ id, retour, integre, jeton, plusTard, chrono = () => {
     wallet_options: { link: { display: 'never' } },
     excluded_payment_method_types: ['amazon_pay', 'bancontact', 'eps', 'ideal', 'giropay', 'p24', 'sepa_debit', 'sofort', 'revolut_pay', 'mobilepay', 'twint', 'satispay', 'billie', 'kakao_pay', 'naver_pay', 'samsung_pay', 'payco', 'kr_card', 'multibanco', 'blik', 'wero', 'mb_way', 'pay_by_bank', 'klarna', 'scalapay', 'sequra', 'bizum', 'swish', 'crypto', 'alipay', 'wechat_pay'],
     adaptive_pricing: { enabled: false },
-    metadata: { oeuvre: o._id },
+    metadata: { oeuvre: o._id, retour }, // retour : la page /merci-achat y renvoie si le paiement n'a pas abouti
     payment_intent_data: { metadata: { oeuvre: o._id }, description: o.titre },
     phone_number_collection: { enabled: true },
     shipping_address_collection: { allowed_countries: [...PAYS_FRANCE, ...PAYS_EUROPE] },
