@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 // Page de retour après un paiement Stripe.
 // Formulaire Adelem (ui_mode elements) : Stripe revient ici avec ?session_id=cs_…, y compris quand un paiement PayPal
-// ou Alma a été annulé ou refusé. La page interroge donc /api/statut et ne dit « merci » que si Stripe confirme
+// a été annulé ou refusé. La page interroge donc /api/statut et ne dit « merci » que si Stripe confirme
 // le paiement (2026-11-22). Sans session_id (ancienne page Stripe, qui ne revient qu'après succès) : merci direct.
 ---
 <Base title="Merci" noindex>

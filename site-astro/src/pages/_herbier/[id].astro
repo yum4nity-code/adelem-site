@@ -46,7 +46,7 @@ const jsonld = {
       {d.taille_cm && <p class="discret">Chaque cadre : {nombre(d.taille_cm)} × {nombre(d.taille_cm)} cm</p>}
       <p class="prix">{disponible ? prixTexte(d.prix) : 'Épuisé pour le moment'}</p>
       {achat && <a class="bouton" href={achat} data-achat>Acquérir — {prixTexte(d.prix)}</a>}
-      {achat && <p class="discret">Paiement sécurisé, en une fois ou en 3 fois · 14 jours pour changer d’avis</p>}
+      {achat && <p class="discret">Paiement sécurisé · 14 jours pour changer d’avis</p>}
       {!disponible && <Prevenir piece={`Trio ${d.titre}`} />}
       <p class="discret"><a href="/livraison">Emballage et livraison</a> dans le monde entier, expédié comme un seul envoi{d.livraison_france != null && disponible && <> ; en France : {prixTexte(d.livraison_france)}</>}.</p>
     </div>

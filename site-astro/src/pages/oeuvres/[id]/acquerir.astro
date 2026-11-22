@@ -94,7 +94,6 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
             <section class="etape" aria-labelledby="t-paiement">
               <h2 id="t-paiement"><span class="num">3</span>Paiement</h2>
               <div id="moyens" class="attente-stripe" style="--h:190px"></div>
-              <p class="note" data-alma hidden>Alma : payez en 2, 3 ou 4 fois sans intérêts, après acceptation par Alma.</p>
             </section>
 
             <p class="message" role="alert" data-message hidden></p>
@@ -219,8 +218,6 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
       if (!apercu.get('cs')) {
         try { localStorage.setItem(memo, j.jeton); } catch {}
         if (j.jusqua) reservation(j.jusqua);
-        // Phrase sous Alma, seulement s'il est proposé (activé dans Stripe) et pour 50 € au moins (minimum d'Alma).
-        if (Array.isArray(j.moyens) && j.moyens.includes('alma') && (j.montant ?? 0) >= 50) $('[data-alma]').hidden = false;
       }
 
       const form = $<HTMLFormElement>('[data-formulaire]');
@@ -257,11 +254,11 @@ const details = [d.matieres.join(', '), d.cadre].filter(Boolean);
       adresse.on('ready', () => $('#adresse').classList.remove('attente-stripe'));
       adresse.mount('#adresse');
 
-      // Moyens de paiement : portefeuilles, carte bancaire, PayPal, Alma (2, 3 ou 4 fois).
+      // Moyens de paiement : portefeuilles, carte bancaire, PayPal (pas de paiement fractionné, 2026-11-22).
       const disposition = { type: 'accordion', defaultCollapsed: false, radios: true, spacedAccordionItems: true };
       // Portefeuilles en tête de liste (2026-11-21) : le bloc « paiement express » séparé ne s'affichait pas sur Android
       // et ralentissait la page ; il a été retiré. Apple Pay / Google Pay / PayPal s'affichent ici quand ils sont disponibles.
-      const ordre = ['apple_pay', 'google_pay', 'card', 'paypal', 'alma'];
+      const ordre = ['apple_pay', 'google_pay', 'card', 'paypal'];
       let moyens;
       try { moyens = checkout.createPaymentElement({ layout: disposition, paymentMethodOrder: ordre }); }
       catch (e) { console.warn('[paiement] ordre refusé', e); moyens = checkout.createPaymentElement({ layout: disposition }); }
