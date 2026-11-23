@@ -590,3 +590,7 @@
 - /merci-achat : avec un session_id, « Un instant… » puis le message correspondant ; en cas d'échec, lien « Reprendre le paiement » vers /oeuvres/<pièce>/acquerir (la réservation et la session du visiteur sont reprises). Sans session_id (ancienne page Stripe, qui ne revient qu'après succès) : merci direct, comme avant.
 - La page de la pièce est ajoutée aux métadonnées de la session Stripe (metadata.retour) pour ce lien. Testé : 7 états de la page (navigateur) et l'adresse /api/statut avec réponses Stripe simulées.
 - 2026-11-22 : Alma « non éligible » dans Stripe pour une entreprise individuelle. Gwen choisit de ne pas proposer de paiement en plusieurs fois (Klarna écarté). Alma ajouté aux moyens exclus, retiré de l'ordre d'affichage et sa phrase supprimée du formulaire ; mention « en 3 fois » retirée de la page herbier (non publiée). Exclusion « alma » acceptée par l'API Stripe (vérifié en sandbox).
+
+## 2026-11-23 — Ventes ouvertes
+- Achat test réel sur une pièce « Test » à 15 € avec PayPal (Gwen, compte perso) : paiement accepté, retour « Merci, la pièce est à vous », reçu reçu, pièce passée en vendue ; remboursé, pièce test supprimée (Gwen : « Tout a fonctionné »). PayPal de Gwen réglé en USD : conversion côté acheteur (15,70 € débités), la commande reste en euros, rien à changer sur le site.
+- site.paiement passe de 'test' à 'actif' : bouton Acquérir visible pour tous les visiteurs sur les pièces disponibles avec prix.
