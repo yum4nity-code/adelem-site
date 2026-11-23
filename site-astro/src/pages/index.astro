@@ -42,6 +42,9 @@ const dejaVues = new Set([oeuvreHero?.id, ...disponibles.map((o) => o.id)]);
 const sculptures = collection.filter((o) => o.data.type === 'sculpture' && o.data.statut !== 'vendue' && !dejaVues.has(o.id)).slice(0, 3);
 sculptures.forEach((o) => dejaVues.add(o.id));
 const vedette = toutes.find((o) => o.data.histoire && o.data.statut !== 'vendue' && !dejaVues.has(o.id));
+// Noël (2026-11-23) : invitation au premier écran, jusqu'au dernier jour de commande (site.noelJusqua, heure de Paris).
+const noelFin = site.noelJusqua ? `${site.noelJusqua}T23:59:59+01:00` : null;
+const noel = !!noelFin && new Date() <= new Date(noelFin);
 ---
 <Base title="Adelem" accueil>
   <section class={modeMur ? 'hero-pin hero-mur' : 'hero-pin'}>
@@ -59,14 +62,19 @@ const vedette = toutes.find((o) => o.data.histoire && o.data.statut !== 'vendue'
       {modeMur && <p class="accroche">La nature entre chez vous</p>}
       {/* Accroche au-dessus du cadre ; sous le cadre, un cartel : nom et dimensions, puis un lien « Voir la pièce »
           au style des autres liens du site (2026-11-20, Gwen). Toute la photo reste cliquable. */}
-      {oeuvreHero && (
-        <>
-          <a class="hero-lien" href={`/oeuvres/${oeuvreHero.id}`} aria-hidden="true" tabindex="-1"></a>
-          <div class="cartel-hero">
-            <p class="legende"><em>{oeuvreHero.data.titre}</em> · {String(oeuvreHero.data.largeur_cm).replace('.', ',')} × {String(oeuvreHero.data.hauteur_cm).replace('.', ',')} cm</p>
-            <a class="lien" href={`/oeuvres/${oeuvreHero.id}`}>Voir la pièce</a>
-          </div>
-        </>
+      {oeuvreHero && <a class="hero-lien" href={`/oeuvres/${oeuvreHero.id}`} aria-hidden="true" tabindex="-1"></a>}
+      {(oeuvreHero || noel) && (
+        <div class="cartel-hero">
+          {oeuvreHero && (
+            <>
+              <p class="legende"><em>{oeuvreHero.data.titre}</em> · {String(oeuvreHero.data.largeur_cm).replace('.', ',')} × {String(oeuvreHero.data.hauteur_cm).replace('.', ',')} cm</p>
+              <a class="lien" href={`/oeuvres/${oeuvreHero.id}`}>Voir la pièce</a>
+            </>
+          )}
+          {noel && (
+            <a class="noel-hero" href="/galerie" data-noel-jusqua={noelFin}>Pour Noël, une pièce unique livrée avant le 25 <span aria-hidden="true">→</span></a>
+          )}
+        </div>
       )}
       <p class="indice" aria-hidden="true"><span>Découvrir</span></p>
     </div>
@@ -171,6 +179,11 @@ const vedette = toutes.find((o) => o.data.histoire && o.data.statut !== 'vendue'
   .cartel-hero { position: absolute; left: 0; right: 0; bottom: 92px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 24px; text-align: center; pointer-events: none; }
   .cartel-hero .lien { pointer-events: auto; transition: color .2s ease, opacity .2s ease; }
   .cartel-hero .lien:active { opacity: .6; }
+  /* Noël au premier écran : une ligne dorée cliquable sous le cartel. Masquée sur les écrans trop bas pour la montrer
+     sans défilement (le bandeau doré du haut reste visible partout). */
+  .noel-hero { pointer-events: auto; margin-top: 4px; font: italic 400 1.1rem/1.3 var(--serif); color: var(--or); text-shadow: 0 1px 12px rgba(0, 0, 0, .7); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  .noel-hero:hover { color: var(--encre); }
+  @media (max-width: 819px) and (max-height: 640px), (min-width: 820px) and (max-height: 760px) { .noel-hero { display: none; } }
   .cartel-hero .lien:focus-visible { outline: 1px solid var(--or); outline-offset: 6px; }
   .legende { margin: 0; font: italic 300 1.05rem/1.3 var(--serif); color: var(--encre); opacity: .9; text-shadow: 0 1px 12px rgba(0, 0, 0, .7); }
   .hero-lien:focus { outline: none; }

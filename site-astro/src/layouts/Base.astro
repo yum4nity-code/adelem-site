@@ -88,7 +88,7 @@ const orgLd = {
   <body>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
     {demo && <p class="bandeau-demo">Version test</p>}
-    {bandeauNoel && <p class="bandeau-noel" data-noel-jusqua={noelFin}><span class="sans-mobile">Noël · commandez avant le {noelDate} pour être livré avant le 25 en France métropolitaine</span><span class="mobile">Livré pour Noël si commandé avant le {noelDate}</span></p>}
+    {bandeauNoel && <a class="bandeau-noel" href="/galerie" data-noel-jusqua={noelFin}><svg class="houx" viewBox="0 0 32 24" width="24" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M15 16 L12.5 13.2 L10 14.2 L9.6 11.3 L6.8 11.4 L7.4 8.6 L4.8 7.7 L6.6 5.6 L4.6 3.6 L8 3.6 L9.4 6.2 L11.6 5.2 L12.2 8.2 L14.6 8.6 L14.2 11.6 L16 13 Z"/><path d="M17 16 L19.5 13.2 L22 14.2 L22.4 11.3 L25.2 11.4 L24.6 8.6 L27.2 7.7 L25.4 5.6 L27.4 3.6 L24 3.6 L22.6 6.2 L20.4 5.2 L19.8 8.2 L17.4 8.6 L17.8 11.6 L16 13 Z"/><path d="M6 4.6 L15.4 15 M26 4.6 L16.6 15"/></g><g fill="currentColor"><circle cx="13.4" cy="18.6" r="2.3"/><circle cx="18.6" cy="18.6" r="2.3"/><circle cx="16" cy="15.4" r="2.3"/></g></svg><span class="sans-mobile">Un cadeau qui n’existe qu’une fois · livré avant Noël pour toute commande avant le {noelDate}</span><span class="mobile">Livré avant Noël · commande avant le {noelDate}</span></a>}
     <header class:list={['entete', { 'sur-ouverture': accueil }]}>
       <div class="wrap barre">
         <a href="/" class="marque" aria-label="Adelem, accueil">
@@ -177,7 +177,12 @@ const orgLd = {
 <style>
   /* Mention discrète tant que le site montre des œuvres d'exemple : posée en haut au centre, hors du flux. */
   .bandeau-demo { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 11; margin: 0; font: 500 .58rem/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--discret); pointer-events: none; white-space: nowrap; }
-  .bandeau-noel { margin: 0; padding: 7px 16px; text-align: center; font: 400 .74rem/1.4 var(--sans); letter-spacing: .04em; color: var(--discret); border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); position: relative; z-index: 11; }
+  /* Bandeau Noël (2026-11-23, Gwen : « on le découvre trop tard ») : fond doré, brin de houx, tout le bandeau mène à la galerie. */
+  .bandeau-noel { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 9px 16px; text-align: center; font: 500 .78rem/1.35 var(--sans); letter-spacing: .03em; color: var(--mur); background: var(--or); position: relative; z-index: 11; text-decoration: none; }
+  .bandeau-noel:hover { background: color-mix(in srgb, var(--or) 88%, white); }
+  .bandeau-noel:focus-visible { outline: 2px solid var(--encre); outline-offset: -4px; }
+  .bandeau-noel .houx { flex: none; }
+  @media (max-width: 560px) { .bandeau-noel { font-size: .74rem; padding: 8px 12px; gap: 8px; } }
   .bandeau-noel .mobile { display: none; }
   @media (max-width: 560px) { .bandeau-noel .sans-mobile { display: none; } .bandeau-noel .mobile { display: inline; } }
   .entete { position: relative; z-index: 10; }
