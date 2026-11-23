@@ -37,6 +37,11 @@ const fullTitle = title === site.nom ? `${site.nom}, tableaux végétaux et scul
 const ogImage = new URL(image ?? '/partage.jpg', site.url).href;
 const current = Astro.url.pathname.replace(/\/$/, '');
 const demo = (await getCollection('oeuvres')).some((o) => o.data.demo);
+// Bandeau Noël : jusqu'au dernier jour de commande inclus (heure de Paris), pas sur les pages d'œuvre (ligne sous le
+// bouton à la place, pour ne pas repousser « Acquérir » sur téléphone) ni sur la page de confirmation.
+const noelFin = site.noelJusqua ? `${site.noelJusqua}T23:59:59+01:00` : null;
+const noelDate = noelFin ? new Date(noelFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+const bandeauNoel = !!noelFin && new Date() <= new Date(noelFin) && !current.startsWith('/oeuvres/') && !current.startsWith('/merci');
 // Mention des fleurs en porcelaine froide seulement si une pièce existe (2026-11-20, Gwen).
 const aDesFleurs = (await getCollection('oeuvres')).some((o) => o.data.type === 'fleurs');
 
@@ -83,6 +88,7 @@ const orgLd = {
   <body>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
     {demo && <p class="bandeau-demo">Version test</p>}
+    {bandeauNoel && <p class="bandeau-noel" data-noel-jusqua={noelFin}><span class="sans-mobile">Noël · commandez avant le {noelDate} pour être livré avant le 25 en France métropolitaine</span><span class="mobile">Livré pour Noël si commandé avant le {noelDate}</span></p>}
     <header class:list={['entete', { 'sur-ouverture': accueil }]}>
       <div class="wrap barre">
         <a href="/" class="marque" aria-label="Adelem, accueil">
@@ -101,6 +107,10 @@ const orgLd = {
     </header>
 
     <main id="contenu"><slot /></main>
+    <script is:inline>
+      // Après le dernier jour de commande de Noël : masquer bandeau et mentions, même si le site n'a pas été reconstruit.
+      document.querySelectorAll('[data-noel-jusqua]').forEach((el) => { if (Date.now() > Date.parse(el.dataset.noelJusqua)) el.remove(); });
+    </script>
 
     <footer class="pied">
       <!-- Bas de page (décision du 2026-10-27) : repères de confiance, navigation complète, inscription aux nouvelles pièces. -->
@@ -167,6 +177,9 @@ const orgLd = {
 <style>
   /* Mention discrète tant que le site montre des œuvres d'exemple : posée en haut au centre, hors du flux. */
   .bandeau-demo { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 11; margin: 0; font: 500 .58rem/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--discret); pointer-events: none; white-space: nowrap; }
+  .bandeau-noel { margin: 0; padding: 7px 16px; text-align: center; font: 400 .74rem/1.4 var(--sans); letter-spacing: .04em; color: var(--discret); border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); position: relative; z-index: 11; }
+  .bandeau-noel .mobile { display: none; }
+  @media (max-width: 560px) { .bandeau-noel .sans-mobile { display: none; } .bandeau-noel .mobile { display: inline; } }
   .entete { position: relative; z-index: 10; }
   .sur-ouverture { margin-bottom: -72px; }
   .sur-ouverture .marque { opacity: 0; transition: opacity .3s ease; }

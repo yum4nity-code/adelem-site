@@ -15,6 +15,9 @@ export const site = {
   // Point d'envoi du formulaire (service d'e-mail à brancher). Sans valeur : lien e-mail, sinon message d'attente.
   // Paiement en ligne (option B, 2026-10-31) : 'test' = bouton visible seulement en mode test (?test-paiement) ;
   // 'actif' = pour tous les visiteurs (au lancement, avec le compte Stripe réel) ; 'off' = aucun bouton.
+  // Noël (2026-11-23, Adèle) : dernier jour de commande pour une livraison avant le 25 en France métropolitaine.
+  // Bandeau discret sur les pages + ligne sous « Acquérir » ; tout disparaît seul après cette date. null = rien.
+  noelJusqua: '2026-12-14' as string | null,
   // 2026-11-23 : ventes ouvertes (achat test réel PayPal réussi et remboursé).
   paiement: 'actif' as 'test' | 'actif' | 'off',
   // Clé publique Stripe (faite pour être visible dans les pages). À remplacer par la clé pk_live_… au lancement.

@@ -50,6 +50,9 @@ const jsonld = {
     ? { offers: { '@type': 'Offer', price: d.prix, priceCurrency: 'EUR', availability: disponible ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut', url: new URL(`/oeuvres/${oeuvre.id}`, site.url).href } }
     : {}),
 };
+// Noël : même règle que le bandeau du site (Base.astro), affichée ici sous le bouton.
+const noelFin = site.noelJusqua ? `${site.noelJusqua}T23:59:59+01:00` : null;
+const noelDate = noelFin ? new Date(noelFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
 ---
 <Base title={d.titre} description={descriptionPartage} image={imagePartage} jsonld={jsonld}>
   <section class="wrap tete">
@@ -107,6 +110,9 @@ const jsonld = {
       )}
       {d.statut === 'disponible' && (
         <p class="atouts">Livraison offerte en France métropolitaine{d.type === 'tableau' && <> · Sans arrosage ni entretien</>}</p>
+      )}
+      {d.statut === 'disponible' && achat && noelFin && new Date() <= new Date(noelFin) && (
+        <p class="atouts noel" data-noel-jusqua={noelFin}>Livrée avant Noël si commandée avant le {noelDate}</p>
       )}
       {d.statut === 'disponible' && <a class="lien secondaire question" href={contactPiece}>Une question sur cette pièce ?</a>}
       {d.histoire && (
@@ -300,6 +306,7 @@ const jsonld = {
   .copie-partage { position: absolute; right: 0; bottom: 100%; margin-bottom: 8px; font: 400 .75rem/1 var(--sans); color: var(--discret); white-space: nowrap; }
   .bouton.achat { align-self: stretch; text-align: center; padding: 20px 32px; font-size: .82rem; }
   .atouts { align-self: stretch; text-align: center; margin: -4px 0 0; font-size: .88rem; color: var(--texte); }
+  .atouts.noel { margin-top: -10px; font-size: .8rem; color: var(--discret); }
   .question { align-self: center; }
   .volets { align-self: stretch; border-top: 1px solid var(--trait); margin-top: 6px; }
   .volets details { border-bottom: 1px solid var(--trait); }
