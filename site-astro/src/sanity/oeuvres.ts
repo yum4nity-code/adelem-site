@@ -2,9 +2,11 @@ import { prixAffiche } from '../data/prix-envoi';
 // Récupère les œuvres publiées dans Sanity et les met au format du site.
 import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from './env';
 import { LARGEUR_ANALYSE, rectangle, zoneOccupee, type Zone } from './cadrage';
+import { DOSSIER_CACHE, localiser } from './images-locales';
 
 type Crop = { top: number; bottom: number; left: number; right: number };
 type SanityPhoto = {
@@ -121,24 +123,34 @@ function photo(p: SanityPhoto, i: number, o: SanityOeuvre, occupee: Zone | null)
   };
 }
 
-// Analyse des photos (une requête par photo, en PNG réduit pour garder la transparence).
+// Analyse des photos (une requête par photo, image réduite en WebP, qui garde la transparence).
 // En cas d'échec réseau sur une photo, elle est simplement gardée telle quelle.
+// 2026-12-01 : résultat gardé en cache par identifiant d'image (une image Sanity ne change jamais sous le même
+// identifiant), et WebP au lieu de PNG : l'analyse ne retélécharge plus toutes les photos à chaque construction.
 async function zonesOccupees(docs: SanityOeuvre[]): Promise<Map<string, Zone | null>> {
   const ids = [...new Set(docs.flatMap((o) => (o.photos ?? []).map((p) => p.asset?._id).filter((x): x is string => !!x)))];
   const zones = new Map<string, Zone | null>();
   if (process.env.ADELEM_SANS_CADRAGE === '1') return zones;
+  const fichierZones = path.join(DOSSIER_CACHE, 'zones.json');
+  let connues: Record<string, Zone | null> = {};
+  try { if (existsSync(fichierZones)) connues = JSON.parse(readFileSync(fichierZones, 'utf8')); } catch {}
+  const cle = (id: string) => `${id}@${LARGEUR_ANALYSE}`;
   const analyser = async (id: string) => {
+    if (cle(id) in connues) { zones.set(id, connues[cle(id)]); return; }
     try {
-      const url = builder.image(id).width(LARGEUR_ANALYSE).format('png').url();
+      const url = builder.image(id).width(LARGEUR_ANALYSE).format('webp').quality(90).url();
       const r = await fetch(url);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      zones.set(id, await zoneOccupee(Buffer.from(await r.arrayBuffer())));
+      const z = await zoneOccupee(Buffer.from(await r.arrayBuffer()));
+      zones.set(id, z);
+      connues[cle(id)] = z;
     } catch (e) {
       console.warn(`[cadrage] photo ${id} non analysée (${(e as Error).message}) : gardée telle quelle.`);
       zones.set(id, null);
     }
   };
   for (let k = 0; k < ids.length; k += 6) await Promise.all(ids.slice(k, k + 6).map(analyser));
+  try { mkdirSync(DOSSIER_CACHE, { recursive: true }); writeFileSync(fichierZones, JSON.stringify(connues)); } catch {}
   return zones;
 }
 
@@ -159,7 +171,7 @@ export async function oeuvresSanity() {
 
   const zones = await zonesOccupees(docs);
   const vus = new Map<string, number>();
-  return docs.map((o, i) => {
+  return localiser(docs.map((o, i) => {
     const base = slugify(o.titre);
     const n = (vus.get(base) ?? 0) + 1;
     vus.set(base, n);
@@ -195,5 +207,5 @@ export async function oeuvresSanity() {
       livraison_france: o.livraison_france ?? null,
       demo: false,
     };
-  });
+  }));
 }

@@ -3,6 +3,7 @@
 import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from './env';
+import { localiser } from './images-locales';
 
 type Photo = { hotspot?: { x: number; y: number } | null; asset?: { _id: string } | null } | null;
 
@@ -23,13 +24,13 @@ export async function photoOuvertureSanity(): Promise<{ src: string; position: s
     );
     if (!r?.photo?.asset) return null;
     const h = r.photo.hotspot;
-    return {
+    return await localiser({
       src: builder.image(r.photo).width(1600).auto('format').quality(82).url(),
       // Le point d'intérêt choisi dans l'administration reste visible quel que soit le recadrage de l'écran.
       position: h ? `${Math.round(h.x * 100)}% ${Math.round(h.y * 100)}%` : 'center',
       alt: r.alt ?? '',
       oeuvreId: r.oeuvreId ?? null,
-    };
+    });
   } catch {
     return null;
   }
@@ -62,7 +63,7 @@ export function fondsGalerieSanity(): Promise<FondsGalerie> {
       const client = createClient({ projectId: SANITY_PROJECT_ID, dataset: SANITY_DATASET, apiVersion: SANITY_API_VERSION, useCdn: false, perspective: 'published' });
       const cles = ['vegetaux', 'signature', 'contemporain', 'deco', 'noire', 'sculptures', 'fleurs'];
       const r = await client.fetch<Record<string, string | null> | null>(`*[_id == "textesGalerie"][0]{ ${cles.map((c) => `"${c}": fond_${c}.asset->url`).join(', ')} }`);
-      return Object.fromEntries(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'string' && v).map(([k, v]) => [k, `${v}?w=1600&q=80&auto=format`]));
+      return await localiser(Object.fromEntries(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'string' && v).map(([k, v]) => [k, `${v}?w=1600&q=80&auto=format`])));
     } catch {
       return {};
     }

@@ -3,6 +3,7 @@ import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
 import { readFileSync } from 'node:fs';
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from './env';
+import { localiser } from './images-locales';
 import { slugify } from './oeuvres';
 
 type SanityCarnet = {
@@ -46,7 +47,7 @@ export async function carnetSanity() {
   docs = docs.filter((c) => !c.date || c.date <= aujourdhui);
 
   const vus = new Map<string, number>();
-  return docs.map((c) => {
+  return localiser(docs.map((c) => {
     const base = slugify(c.titre);
     const n = (vus.get(base) ?? 0) + 1;
     vus.set(base, n);
@@ -67,5 +68,5 @@ export async function carnetSanity() {
       images,
       demo: false,
     };
-  });
+  }));
 }

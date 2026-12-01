@@ -4,16 +4,21 @@ import { getCollection } from 'astro:content';
 import { readFile } from 'node:fs/promises';
 import sharp, { type OverlayOptions } from 'sharp';
 import { apercuCompose } from '../../data/apercu';
+import { fichierCache } from '../../sanity/images-locales';
 
 export async function getStaticPaths() {
   const oeuvres = await getCollection('oeuvres');
   return oeuvres.filter((o) => apercuCompose(o.data)).map((o) => ({ params: { id: o.id }, props: { oeuvre: o } }));
 }
 
-// Téléchargement avec 3 essais (coupure réseau passagère pendant la construction : vu le 2026-11-20).
+// 2026-12-01 : les photos sont déjà téléchargées (cache des images locales, voir sanity/images-locales.ts) : on les lit
+// sur le disque au lieu de les retélécharger en grand format PNG à chaque construction (cause de l'incident Sanity).
+// Reste le téléchargement avec 3 essais pour une adresse distante (image Sanity injoignable lors de la mise en cache).
 const lire = async (src: string) => {
+  const local = fichierCache(src);
+  if (local) return readFile(local);
   if (/^https?:/.test(src)) {
-    const url = src.replace(/([?&])auto=format&?/, '$1');
+    const url = src.replace(/([?&])auto=format(&|$)/, '$1fm=jpg$2');
     let erreur: unknown;
     for (let essai = 1; essai <= 3; essai++) {
       try {

@@ -3,6 +3,7 @@ import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
 import { readFileSync } from 'node:fs';
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from './env';
+import { localiser } from './images-locales';
 import { slugify } from './oeuvres';
 
 type SanityHerbier = {
@@ -44,7 +45,7 @@ export async function herbierSanity() {
   }
 
   const vus = new Map<string, number>();
-  return docs.map((h) => {
+  return localiser(docs.map((h) => {
     const base = slugify(h.titre);
     const n = (vus.get(base) ?? 0) + 1;
     vus.set(base, n);
@@ -73,5 +74,5 @@ export async function herbierSanity() {
       livraison_france: h.livraison_france ?? null,
       demo: false,
     };
-  });
+  }));
 }
