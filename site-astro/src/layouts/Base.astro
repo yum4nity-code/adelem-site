@@ -113,7 +113,7 @@ const orgLd = {
       // Compteur de visites interne (site/compteur.mjs) : un signal par page affichée, sans cookie ni identifiant stocké.
       try {
         if (!navigator.webdriver && !/^\/(stats|admin)/.test(location.pathname)) {
-          const corps = JSON.stringify({ p: location.pathname });
+          const corps = JSON.stringify({ p: location.pathname, r: document.referrer || '', s: new URLSearchParams(location.search).get('utm_source') || '' });
           if (!(navigator.sendBeacon && navigator.sendBeacon('/api/v', new Blob([corps], { type: 'application/json' })))) fetch('/api/v', { method: 'POST', body: corps, keepalive: true });
         }
       } catch (e) {}

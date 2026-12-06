@@ -1,7 +1,7 @@
 ---
-// Compteur de visites en temps réel pour Adèle (2026-12-06). Page privée : non indexée, absente du plan du site,
-// chiffres servis seulement avec la clé (secret STATS_CLE dans Cloudflare). Lien à garder en favori :
-// https://www.adelem.fr/stats?cle=… (la clé est ensuite retenue par le navigateur).
+// Tableau de bord des visites pour Adèle (2026-12-06). Page privée : non indexée, absente du plan du site,
+// chiffres servis seulement avec le code (secret STATS_CLE dans Cloudflare). Lien à garder en favori :
+// https://www.adelem.fr/stats?cle=… (le code est ensuite retenu par le navigateur et retiré de la barre d'adresse).
 import '../styles/global.css';
 ---
 <!doctype html>
@@ -11,96 +11,152 @@ import '../styles/global.css';
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#1B211B" />
-  <title>Visiteurs · Adelem</title>
+  <title>Visites · Adelem</title>
   <link rel="icon" href="/favicon.svg" />
 </head>
 <body>
-  <main class="stats">
-    <p class="sur">Adelem · visiteurs du site</p>
+  <main class="tb">
+    <header class="haut">
+      <p class="sur">Adelem · visites du site</p>
+      <div class="periodes" role="tablist" hidden>
+        <button data-jours="1" aria-selected="true">Aujourd'hui</button>
+        <button data-jours="7">7 jours</button>
+        <button data-jours="30">30 jours</button>
+      </div>
+    </header>
 
     <form class="acces" hidden>
       <label for="cle">Code d'accès</label>
-      <input id="cle" type="password" autocomplete="current-password" />
+      <input id="cle" type="password" inputmode="numeric" autocomplete="current-password" />
       <button type="submit">Voir les chiffres</button>
       <p class="erreur" hidden>Code incorrect.</p>
     </form>
+    <p class="attente" hidden>Le compteur n'est pas encore activé.</p>
 
-    <section class="direct" hidden>
-      <p class="label">En ce moment sur le site</p>
-      <p class="geant"><span data-en-ligne>–</span></p>
-      <p class="sous" data-en-ligne-texte>personnes (5 dernières minutes)</p>
-    </section>
+    <div class="corps" hidden>
+      <section class="carte direct">
+        <p class="label"><span class="point"></span>En ce moment sur le site</p>
+        <p class="geant" data-en-ligne>0</p>
+        <p class="sous" data-en-ligne-texte>personne (5 dernières minutes)</p>
+        <ul class="liste-direct" data-direct></ul>
+      </section>
 
-    <section class="jour" hidden>
-      <div><p class="label">Aujourd'hui</p><p class="nombre" data-auj-visiteurs>–</p><p class="sous">visiteurs</p></div>
-      <div><p class="label">&nbsp;</p><p class="nombre" data-auj-vues>–</p><p class="sous">pages vues</p></div>
-      <div><p class="label">Hier</p><p class="nombre" data-hier>–</p><p class="sous">visiteurs</p></div>
-    </section>
+      <section class="kpis">
+        <div class="carte"><p class="label">Visiteurs</p><p class="nombre" data-visiteurs>0</p><p class="sous" data-comparaison>&nbsp;</p></div>
+        <div class="carte"><p class="label">Pages vues</p><p class="nombre" data-vues>0</p><p class="sous" data-par-visiteur>&nbsp;</p></div>
+        <div class="carte"><p class="label">Paiements ouverts</p><p class="nombre" data-paiements>0</p><p class="sous">formulaire d'achat affiché</p></div>
+      </section>
 
-    <section class="semaine" hidden>
-      <p class="label">7 derniers jours</p>
-      <ol data-semaine></ol>
-    </section>
+      <section class="carte">
+        <p class="label">Visiteurs par jour · 30 derniers jours</p>
+        <div class="colonnes" data-jours-graph></div>
+      </section>
 
-    <section class="pages" hidden>
-      <p class="label">Pages les plus vues aujourd'hui</p>
-      <ol data-pages></ol>
-    </section>
+      <section class="carte">
+        <p class="label">Heures de visite <span class="discret" data-periode-texte></span></p>
+        <div class="colonnes" data-heures></div>
+      </section>
 
-    <p class="pied" hidden>Ne compte que les vraies personnes (pas les robots) · mis à jour toutes les 15 secondes · <span data-maj></span></p>
+      <div class="grille">
+        <section class="carte"><p class="label">Pays</p><ol class="barres" data-dim="pays"></ol></section>
+        <section class="carte"><p class="label">D'où ils viennent</p><ol class="barres" data-dim="source"></ol></section>
+        <section class="carte"><p class="label">Pièces et pages les plus vues</p><ol class="barres" data-pages></ol></section>
+        <section class="carte"><p class="label">Villes</p><ol class="barres" data-dim="ville"></ol></section>
+        <section class="carte"><p class="label">Appareils</p><ol class="barres" data-dim="appareil"></ol></section>
+        <section class="carte"><p class="label">Navigateurs et applis</p><ol class="barres" data-dim="navigateur"></ol></section>
+      </div>
+
+      <p class="pied">Ne compte que les vraies personnes, pas les robots · pays et villes approximatifs · mise à jour toutes les 15 secondes · <span data-maj></span></p>
+    </div>
   </main>
 
   <script is:inline>
     (() => {
       const $ = (s) => document.querySelector(s);
+      const $$ = (s) => document.querySelectorAll(s);
       const params = new URLSearchParams(location.search);
       let cle = params.get('cle') || '';
       try { if (cle) localStorage.setItem('adelem-stats', cle); else cle = localStorage.getItem('adelem-stats') || ''; } catch (e) {}
-      if (params.has('cle')) history.replaceState(null, '', location.pathname); // la clé ne reste pas dans la barre d'adresse
+      if (params.has('cle')) history.replaceState(null, '', location.pathname);
+      let jours = 1;
+      const echap = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const jourIso = (t) => new Date(t).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
 
-      const NOMS = { '/': 'Accueil', '/galerie': 'Galerie', '/contact': 'Contact', '/a-propos': 'À propos', '/cgv': 'CGV', '/livraison': 'Livraison', '/mentions-legales': 'Mentions légales', '/merci-achat': 'Merci (après achat)' };
+      const regions = (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { return null; } })();
+      const drapeau = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '🌐');
+      const nomPays = (cc) => (regions && /^[A-Z]{2}$/.test(cc || '') ? regions.of(cc) : cc || 'Inconnu');
+      const NOMS = { '/': 'Accueil', '/galerie': 'Galerie', '/galerie/vegetaux-stabilises': 'Galerie · végétaux', '/galerie/sculptures': 'Galerie · sculptures', '/contact': 'Contact', '/a-propos': 'À propos', '/cgv': 'CGV', '/livraison': 'Livraison', '/mentions-legales': 'Mentions légales', '/merci-achat': '✓ Merci (après achat)' };
       const joli = (c) => {
         if (NOMS[c]) return NOMS[c];
         const m = c.match(/^\/oeuvres\/([^/]+)(\/acquerir)?$/);
         if (m) { const t = m[1].replace(/-/g, ' ').replace(/\b([dl]) (?=[aeiouhéèêà])/g, '$1’'); return (t[0].toUpperCase() + t.slice(1)) + (m[2] ? ' · paiement ouvert' : ''); }
         return c;
       };
-      const jourCourt = (j) => new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
-      const montrer = (on) => document.querySelectorAll('.direct, .jour, .semaine, .pages, .pied').forEach((e) => (e.hidden = !on));
+      const ICONES = { 'Téléphone': '📱', 'Ordinateur': '💻', 'Tablette': '📟' };
+      const barres = (el, rangs, nom) => {
+        const max = Math.max(1, ...rangs.map((r) => r.n));
+        el.innerHTML = rangs.length ? rangs.map((r) => `<li><span class="nom">${nom(r)}</span><span class="val">${r.n}</span><span class="jauge"><i style="width:${Math.max(3, Math.round((r.n / max) * 100))}%"></i></span></li>`).join('') : '<li class="vide">Pas encore de données</li>';
+      };
+      const jourCourt = (j) => new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
       const formulaire = $('.acces');
-      formulaire.addEventListener('submit', (e) => {
-        e.preventDefault();
-        cle = $('#cle').value.trim();
-        try { localStorage.setItem('adelem-stats', cle); } catch (err) {}
+      formulaire.addEventListener('submit', (e) => { e.preventDefault(); cle = $('#cle').value.trim(); try { localStorage.setItem('adelem-stats', cle); } catch (err) {} $('.erreur').hidden = true; charger(); });
+      $$('.periodes button').forEach((b) => b.addEventListener('click', () => {
+        jours = Number(b.dataset.jours);
+        $$('.periodes button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
         charger();
-      });
+      }));
 
       let minuteur;
       async function charger() {
-        if (!cle) { formulaire.hidden = false; montrer(false); return; }
+        clearTimeout(minuteur);
+        if (!cle) { formulaire.hidden = false; return; }
         try {
-          const r = await fetch('/api/compteur?cle=' + encodeURIComponent(cle), { cache: 'no-store' });
+          const r = await fetch(`/api/compteur?cle=${encodeURIComponent(cle)}&jours=${jours}`, { cache: 'no-store' });
           const d = await r.json();
-          if (r.status === 403) { formulaire.hidden = false; $('.erreur').hidden = false; montrer(false); try { localStorage.removeItem('adelem-stats'); } catch (e) {} return; }
+          if (r.status === 403) { formulaire.hidden = false; $('.erreur').hidden = false; $('.corps').hidden = true; $('.periodes').hidden = true; try { localStorage.removeItem('adelem-stats'); } catch (e) {} return; }
+          if (d.erreur === 'cle-non-configuree') { $('.attente').hidden = false; return; }
           if (!r.ok) throw new Error(d.erreur || r.status);
-          formulaire.hidden = true; montrer(true);
-          const auj = d.jours.find((x) => x.jour === d.jour) || { vues: 0, visiteurs: 0 };
-          const hier = d.jours.find((x) => x.jour < d.jour);
-          $('[data-en-ligne]').textContent = d.enLigne;
-          $('[data-en-ligne-texte]').textContent = (d.enLigne > 1 ? 'personnes' : 'personne') + ' (5 dernières minutes)';
-          $('[data-auj-visiteurs]').textContent = auj.visiteurs;
-          $('[data-auj-vues]').textContent = auj.vues;
-          $('[data-hier]').textContent = hier && hier.jour ? hier.visiteurs : '–';
-          const sept = d.jours.slice(0, 7).reverse();
-          const max = Math.max(1, ...sept.map((x) => x.visiteurs));
-          $('[data-semaine]').innerHTML = sept.map((x) => `<li><span class="j">${jourCourt(x.jour)}</span><span class="barre"><i style="width:${Math.round((x.visiteurs / max) * 100)}%"></i></span><span class="v">${x.visiteurs}</span></li>`).join('') || '<li class="vide">Pas encore de données.</li>';
-          $('[data-pages]').innerHTML = d.pages.map((p) => `<li><span>${joli(p.chemin)}</span><span class="v">${p.vues}</span></li>`).join('') || '<li class="vide">Aucune page vue aujourd’hui pour l’instant.</li>';
-          $('[data-maj]').textContent = 'dernière mise à jour ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          formulaire.hidden = true; $('.attente').hidden = true; $('.corps').hidden = false; $('.periodes').hidden = false;
+
+          // En direct
+          const n = d.enDirect.length;
+          $('[data-en-ligne]').textContent = n;
+          $('[data-en-ligne-texte]').textContent = `${n > 1 ? 'personnes' : 'personne'} (5 dernières minutes)`;
+          $('[data-direct]').innerHTML = d.enDirect.slice(0, 8).map((v) => `<li>${drapeau(v.pays)} <span>${echap(joli(v.chemin))}${v.ville ? ` <small class="discret">· ${echap(v.ville.replace(/ \([A-Z]{2}\)$/, ''))}</small>` : ''}</span><span class="discret">${ICONES[v.appareil] || ''} ${v.il_y_a_s < 60 ? 'à l’instant' : `il y a ${Math.round(v.il_y_a_s / 60)} min`}</span></li>`).join('');
+
+          // Chiffres clés, comparés à la période précédente de même durée (aujourd'hui → hier)
+          $('[data-visiteurs]').textContent = d.total.visiteurs;
+          $('[data-vues]').textContent = d.total.vues;
+          $('[data-paiements]').textContent = d.paiements;
+          $('[data-par-visiteur]').textContent = d.total.visiteurs ? `${(d.total.vues / d.total.visiteurs).toFixed(1).replace('.', ',')} par visiteur` : ' ';
+          const debutAvant = jourIso(new Date(d.depuis + 'T12:00:00').getTime() - d.jours * 864e5);
+          const avant = d.parJour.filter((x) => x.jour >= debutAvant && x.jour < d.depuis).reduce((s, x) => s + x.visiteurs, 0);
+          $('[data-comparaison]').textContent = jours === 30 ? ' ' : `${jours === 1 ? 'hier' : '7 jours d’avant'} : ${avant}`;
+          $('[data-periode-texte]').textContent = jours === 1 ? '· aujourd’hui' : `· ${jours} derniers jours`;
+
+          // Visiteurs par jour (30 j)
+          const serie = []; const midi = new Date(d.jour + 'T12:00:00').getTime();
+          for (let i = 29; i >= 0; i--) { const j = jourIso(midi - i * 864e5); const x = d.parJour.find((y) => y.jour === j); serie.push({ j, v: x ? x.visiteurs : 0 }); }
+          const maxJ = Math.max(1, ...serie.map((x) => x.v));
+          $('[data-jours-graph]').innerHTML = serie.map((x, i) => `<div class="col${x.j === d.jour ? ' auj' : ''}" title="${jourCourt(x.j)} : ${x.v} visiteurs"><i style="height:${Math.round((x.v / maxJ) * 100)}%"></i>${i % 7 === 1 || i === 29 ? `<em>${i === 29 ? 'auj.' : jourCourt(x.j)}</em>` : ''}</div>`).join('');
+
+          // Heures
+          const h = Array.from({ length: 24 }, (_, k) => (d.heures.find((x) => x.h === k) || { vues: 0 }).vues);
+          const maxH = Math.max(1, ...h);
+          $('[data-heures]').innerHTML = h.map((v, k) => `<div class="col" title="${k} h : ${v} pages vues"><i style="height:${Math.round((v / maxH) * 100)}%"></i>${k % 6 === 0 ? `<em>${k} h</em>` : ''}</div>`).join('');
+
+          // Répartitions
+          barres($('[data-dim="pays"]'), d.dims.pays, (r) => `${drapeau(r.valeur)} ${echap(nomPays(r.valeur))}`);
+          barres($('[data-dim="source"]'), d.dims.source, (r) => echap(r.valeur));
+          barres($('[data-dim="ville"]'), d.dims.ville, (r) => { const m = r.valeur.match(/^(.*) \(([A-Z]{2})\)$/); return m ? `${drapeau(m[2])} ${echap(m[1])}` : echap(r.valeur); });
+          barres($('[data-dim="appareil"]'), d.dims.appareil, (r) => `${ICONES[r.valeur] || ''} ${echap(r.valeur)}`);
+          barres($('[data-dim="navigateur"]'), d.dims.navigateur, (r) => echap(r.valeur));
+          barres($('[data-pages]'), d.pages.map((p) => ({ valeur: p.chemin, n: p.vues })), (r) => echap(joli(r.valeur)));
+          $('[data-maj]').textContent = 'mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         } catch (e) {
           $('[data-maj]').textContent = 'connexion interrompue, nouvel essai…';
         }
-        clearTimeout(minuteur);
         minuteur = setTimeout(charger, 15000);
       }
       document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
@@ -112,26 +168,49 @@ import '../styles/global.css';
 <style>
   :global(body) { background: var(--mur); color: var(--encre); margin: 0; }
   [hidden] { display: none !important; }
-  .stats { font-variant-numeric: lining-nums tabular-nums; max-width: 560px; margin: 0 auto; padding: 32px 16px 48px; font-family: var(--sans); }
-  .sur { margin: 0 0 28px; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--discret); }
-  .label { margin: 0 0 6px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--discret); }
-  .direct { text-align: center; padding: 28px 0 32px; border-bottom: 1px solid color-mix(in srgb, var(--encre) 14%, transparent); }
-  .geant { margin: 0; font: 400 clamp(5rem, 28vw, 8.5rem)/1 var(--serif); color: var(--or); }
-  .sous { margin: 4px 0 0; font-size: .9rem; color: var(--discret); }
-  .jour { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 24px 0; border-bottom: 1px solid color-mix(in srgb, var(--encre) 14%, transparent); }
-  .nombre { margin: 0; font: 400 2.6rem/1.1 var(--serif); }
-  .semaine, .pages { padding-top: 24px; }
+  .tb { font-family: var(--sans); font-variant-numeric: lining-nums tabular-nums; max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  .haut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .sur { margin: 0; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--discret); }
+  .periodes { display: flex; gap: 4px; padding: 3px; border: 1px solid color-mix(in srgb, var(--encre) 18%, transparent); border-radius: 999px; }
+  .periodes button { font: 500 .82rem var(--sans); color: var(--discret); background: none; border: 0; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+  .periodes button[aria-selected="true"] { background: var(--or); color: var(--mur); }
+  .carte { background: color-mix(in srgb, var(--encre) 4%, transparent); border: 1px solid color-mix(in srgb, var(--encre) 10%, transparent); border-radius: 10px; padding: 18px; margin-bottom: 14px; min-width: 0; }
+  .label { margin: 0 0 10px; font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: var(--discret); }
+  :global(.discret) { color: var(--discret); text-transform: none; letter-spacing: 0; }
+  .sous { margin: 4px 0 0; font-size: .84rem; color: var(--discret); }
+  .direct { text-align: center; }
+  .point { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #7fc08a; animation: pouls 2s infinite; vertical-align: 1px; }
+  @keyframes pouls { 0% { box-shadow: 0 0 0 0 rgba(127, 192, 138, .7); } 70% { box-shadow: 0 0 0 8px rgba(127, 192, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 192, 138, 0); } }
+  .geant { margin: 6px 0 0; font: 300 clamp(4rem, 20vw, 6.5rem)/1 var(--sans); color: var(--or); }
+  .liste-direct { list-style: none; margin: 14px auto 0; padding: 0; max-width: 560px; text-align: left; }
+  :global(.liste-direct li) { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--encre) 8%, transparent); font-size: .92rem; }
+  :global(.liste-direct li > span:first-of-type) { flex: 1; min-width: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .nombre { margin: 0; font: 300 2.4rem/1.1 var(--sans); }
+  .colonnes { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-bottom: 20px; }
+  :global(.colonnes .col) { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; }
+  :global(.colonnes .col i) { display: block; width: 100%; min-height: 2px; background: color-mix(in srgb, var(--or) 50%, transparent); border-radius: 2px 2px 0 0; }
+  :global(.colonnes .col.auj i) { background: var(--or); }
+  :global(.colonnes .col em) { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font: normal .66rem var(--sans); color: var(--discret); white-space: nowrap; }
+  .grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
   ol { list-style: none; margin: 0; padding: 0; }
-  :global(.semaine li) { display: grid; grid-template-columns: 64px 1fr 36px; align-items: center; gap: 10px; padding: 5px 0; font-size: .9rem; }
-  :global(.barre) { height: 8px; background: color-mix(in srgb, var(--encre) 10%, transparent); border-radius: 4px; overflow: hidden; }
-  :global(.barre i) { display: block; height: 100%; background: var(--or); border-radius: 4px; }
-  :global(.j) { color: var(--discret); text-transform: capitalize; }
-  :global(.v) { text-align: right; font-variant-numeric: tabular-nums; }
-  :global(.pages li) { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--encre) 8%, transparent); font-size: .95rem; }
-  :global(.vide) { color: var(--discret); font-size: .9rem; }
-  .pied { margin-top: 28px; font-size: .75rem; color: var(--discret); line-height: 1.5; }
+  :global(.barres li) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 6px 0; font-size: .9rem; }
+  :global(.barres .nom) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.barres .val) { text-align: right; }
+  :global(.barres .jauge) { grid-column: 1 / -1; height: 5px; background: color-mix(in srgb, var(--encre) 8%, transparent); border-radius: 3px; overflow: hidden; }
+  :global(.barres .jauge i) { display: block; height: 100%; background: var(--or); border-radius: 3px; }
+  :global(.vide) { color: var(--discret); font-size: .88rem; }
+  .pied { margin-top: 8px; font-size: .74rem; color: var(--discret); line-height: 1.5; }
   .acces { display: grid; gap: 10px; max-width: 320px; }
-  .acces input { padding: 12px; font: inherit; background: transparent; color: var(--encre); border: 1px solid color-mix(in srgb, var(--encre) 30%, transparent); border-radius: 4px; }
-  .acces button { padding: 12px; font: 500 .95rem var(--sans); background: var(--or); color: var(--mur); border: 0; border-radius: 4px; cursor: pointer; }
+  .acces input { padding: 12px; font: inherit; font-size: 1.2rem; background: transparent; color: var(--encre); border: 1px solid color-mix(in srgb, var(--encre) 30%, transparent); border-radius: 6px; }
+  .acces button { padding: 12px; font: 500 .95rem var(--sans); background: var(--or); color: var(--mur); border: 0; border-radius: 6px; cursor: pointer; }
   .erreur { margin: 0; color: #e8a0a0; font-size: .9rem; }
+  .attente { color: var(--discret); }
+  @media (max-width: 860px) { .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) {
+    .kpis { gap: 8px; }
+    .kpis .carte { padding: 14px 10px; }
+    .nombre { font-size: 1.9rem; }
+    .grille { grid-template-columns: 1fr; }
+  }
 </style>
