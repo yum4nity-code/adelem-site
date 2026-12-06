@@ -21,6 +21,20 @@ export class Compteur {
     // Répartition des visiteurs du jour (compté une fois par visiteur et par jour) : pays, ville, appareil, navigateur, provenance.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS dims (jour TEXT NOT NULL, dim TEXT NOT NULL, valeur TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (jour, dim, valeur))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS heures (jour TEXT NOT NULL, h INTEGER NOT NULL, vues INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (jour, h))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT)`);
+  }
+
+  // Reprise de l'historique d'avant le compteur (2026-12-06), reconstitué depuis les journaux Cloudflare, robots retirés.
+  // Une seule fois : un second envoi est refusé, pour ne jamais compter deux fois.
+  importer(d) {
+    if (this.sql.exec(`SELECT valeur FROM meta WHERE cle = 'import'`).toArray().length) return { refuse: 'deja-importe' };
+    let n = 0;
+    for (const x of d.jours || []) { this.sql.exec(`INSERT INTO jours (jour, vues, visiteurs) VALUES (?, ?, ?) ON CONFLICT(jour) DO UPDATE SET vues = vues + excluded.vues, visiteurs = visiteurs + excluded.visiteurs`, x.jour, x.vues | 0, x.visiteurs | 0); n++; }
+    for (const x of d.dims || []) { this.sql.exec(`INSERT INTO dims (jour, dim, valeur, n) VALUES (?, ?, ?, ?) ON CONFLICT(jour, dim, valeur) DO UPDATE SET n = n + excluded.n`, x.jour, x.dim, String(x.valeur).slice(0, 80), x.n | 0); n++; }
+    for (const x of d.pages || []) { this.sql.exec(`INSERT INTO pages (jour, chemin, vues) VALUES (?, ?, ?) ON CONFLICT(jour, chemin) DO UPDATE SET vues = vues + excluded.vues`, x.jour, String(x.chemin).slice(0, 200), x.vues | 0); n++; }
+    for (const x of d.heures || []) { this.sql.exec(`INSERT INTO heures (jour, h, vues) VALUES (?, ?, ?) ON CONFLICT(jour, h) DO UPDATE SET vues = vues + excluded.vues`, x.jour, x.h | 0, x.vues | 0); n++; }
+    this.sql.exec(`INSERT INTO meta (cle, valeur) VALUES ('import', ?)`, JSON.stringify({ le: new Date().toISOString(), jusqua: d.jusqua || null, lignes: n }));
+    return { ok: true, lignes: n };
   }
 
   enDirect(maintenant) {
@@ -56,6 +70,8 @@ export class Compteur {
       return new Response('', { status: 204 });
     }
 
+    if (url.pathname === '/import' && request.method === 'POST') return Response.json(this.importer(await request.json()));
+
     if (url.pathname === '/chiffres') {
       const jours = Math.min(90, Math.max(1, Number(url.searchParams.get('jours')) || 1));
       const depuis = jourParis(maintenant - (jours - 1) * 864e5);
@@ -74,6 +90,7 @@ export class Compteur {
         heures: un(`SELECT h, SUM(vues) AS vues FROM heures WHERE jour >= ? GROUP BY h ORDER BY h`, depuis),
         pages: un(`SELECT chemin, SUM(vues) AS vues FROM pages WHERE jour >= ? GROUP BY chemin ORDER BY vues DESC LIMIT 15`, depuis),
         dims,
+        importe: (this.sql.exec(`SELECT valeur FROM meta WHERE cle = 'import'`).toArray()[0] || {}).valeur || null,
       });
     }
     return new Response('', { status: 404 });
@@ -137,6 +154,17 @@ export async function signal(request, env) {
     }),
   });
   return new Response('', { status: 204 });
+}
+
+// POST /api/compteur/import?cle=… : reprise unique de l'historique (corps JSON envoyé en text/plain depuis le tableau de
+// bord Cloudflare, d'où l'autorisation CORS limitée à dash.cloudflare.com).
+export async function importer(request, env) {
+  const cors = { 'Access-Control-Allow-Origin': 'https://dash.cloudflare.com' };
+  if (!env.COMPTEUR || !env.STATS_CLE) return Response.json({ erreur: 'indisponible' }, { status: 503, headers: cors });
+  if ((new URL(request.url).searchParams.get('cle') || '') !== env.STATS_CLE) return Response.json({ erreur: 'cle' }, { status: 403, headers: cors });
+  if (request.method !== 'POST') return new Response('', { status: 405, headers: cors });
+  const r = await compteur(env).fetch('https://compteur/import', { method: 'POST', body: await request.text() });
+  return new Response(r.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
 }
 
 // GET /api/compteur?cle=…&jours=1|7|30 : chiffres pour la page /stats, réservés à qui connaît la clé (secret STATS_CLE).
