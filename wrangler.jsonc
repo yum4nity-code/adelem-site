@@ -1,7 +1,7 @@
 // Cloudflare (Worker avec fichiers statiques) — hébergement prévu à la place de Vercel Hobby, interdit en usage commercial.
 // Construction (réglée dans Cloudflare) : « npm run build » à la racine, puis « npx wrangler deploy ».
 // Les clés secrètes se créent dans Cloudflare (Settings › Variables and Secrets) : STRIPE_API_KEY,
-// STRIPE_WEBHOOK_SECRET, SANITY_WRITE_TOKEN. Ne jamais les écrire ici.
+// STRIPE_WEBHOOK_SECRET, SANITY_WRITE_TOKEN, STATS_CLE. Ne jamais les écrire ici.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "adelem",
@@ -15,5 +15,9 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Compteur de visites en temps réel (site/compteur.mjs) : Durable Object avec stockage SQLite, offert sur le plan gratuit.
+  // Secret à créer dans Cloudflare : STATS_CLE (clé de la page /stats). Ne jamais l'écrire ici, le dépôt est public.
+  "durable_objects": { "bindings": [{ "name": "COMPTEUR", "class_name": "Compteur" }] },
+  "migrations": [{ "tag": "compteur-v1", "new_sqlite_classes": ["Compteur"] }]
 }

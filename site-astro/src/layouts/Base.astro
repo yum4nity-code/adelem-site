@@ -110,6 +110,13 @@ const orgLd = {
     <script is:inline>
       // Après le dernier jour de commande de Noël : masquer bandeau et mentions, même si le site n'a pas été reconstruit.
       document.querySelectorAll('[data-noel-jusqua]').forEach((el) => { if (Date.now() > Date.parse(el.dataset.noelJusqua)) el.remove(); });
+      // Compteur de visites interne (site/compteur.mjs) : un signal par page affichée, sans cookie ni identifiant stocké.
+      try {
+        if (!navigator.webdriver && !/^\/(stats|admin)/.test(location.pathname)) {
+          const corps = JSON.stringify({ p: location.pathname });
+          if (!(navigator.sendBeacon && navigator.sendBeacon('/api/v', new Blob([corps], { type: 'application/json' })))) fetch('/api/v', { method: 'POST', body: corps, keepalive: true });
+        }
+      } catch (e) {}
     </script>
 
     <footer class="pied">

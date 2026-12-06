@@ -3,6 +3,10 @@
 import * as acheter from './api/acheter.mjs';
 import * as webhook from './api/stripe-webhook.mjs';
 import * as statut from './api/statut.mjs';
+import { chiffres, signal } from './compteur.mjs';
+
+// Compteur de visites en temps réel (Durable Object, voir site/compteur.mjs).
+export { Compteur } from './compteur.mjs';
 
 const CLES = ['STRIPE_API_KEY', 'STRIPE_WEBHOOK_SECRET', 'SANITY_WRITE_TOKEN'];
 const ROUTES = { '/api/acheter': acheter, '/api/stripe-webhook': webhook, '/api/statut': statut };
@@ -10,6 +14,8 @@ const ROUTES = { '/api/acheter': acheter, '/api/stripe-webhook': webhook, '/api/
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    if (pathname === '/api/v') return signal(request, env);
+    if (pathname === '/api/compteur') return chiffres(request, env);
     const module = ROUTES[pathname];
     if (!module) {
       if (pathname.startsWith('/api/')) return new Response('Introuvable', { status: 404 });
