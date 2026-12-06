@@ -44,7 +44,7 @@ import '../styles/global.css';
       <section class="kpis">
         <div class="carte"><p class="label">Visiteurs</p><p class="nombre" data-visiteurs>0</p><p class="sous" data-comparaison>&nbsp;</p></div>
         <div class="carte"><p class="label">Pages vues</p><p class="nombre" data-vues>0</p><p class="sous" data-par-visiteur>&nbsp;</p></div>
-        <div class="carte"><p class="label">Paiements ouverts</p><p class="nombre" data-paiements>0</p><p class="sous">formulaire d'achat affiché</p></div>
+        <div class="carte"><p class="label">Paiements ouverts</p><p class="nombre" data-paiements>0</p><p class="sous">formulaire d'achat affiché (depuis le 6 déc.)</p></div>
       </section>
 
       <section class="carte">
@@ -153,7 +153,7 @@ import '../styles/global.css';
           barres($('[data-dim="appareil"]'), d.dims.appareil, (r) => `${ICONES[r.valeur] || ''} ${echap(r.valeur)}`);
           barres($('[data-dim="navigateur"]'), d.dims.navigateur, (r) => echap(r.valeur));
           barres($('[data-pages]'), d.pages.map((p) => ({ valeur: p.chemin, n: p.vues })), (r) => echap(joli(r.valeur)));
-          if (d.importe) { try { const im = JSON.parse(d.importe); $('[data-import]').textContent = `Avant le ${new Date(im.jusqua).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} : chiffres reconstitués depuis les journaux de l’hébergeur, robots retirés (sans ville ni provenance détaillée).`; } catch (e) {} }
+          if (d.importe) { try { const im = JSON.parse(d.importe); $('[data-import]').textContent = `Avant le ${new Date(im.jusqua).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} : chiffres reconstitués depuis les journaux de l’hébergeur, robots retirés (sans ville ni provenance détaillée).`; } catch (e) {} }
           $('[data-maj]').textContent = 'mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         } catch (e) {
           $('[data-maj]').textContent = 'connexion interrompue, nouvel essai…';

@@ -618,3 +618,5 @@
 - Source : journaux Cloudflare (GraphQL, pages HTML vues par de vrais navigateurs), agrégés dans le navigateur de Gwen ; robots retirés par l'agent utilisateur ; aucune IP n'est envoyée ni stockée, seulement des totaux par jour (vues, visiteurs, pays, appareil, navigateur, pages, heures).
 - POST /api/compteur/import?cle=… (clé STATS_CLE), import unique : la table meta garde une marque, un second envoi est refusé.
 - /stats l'indique en pied de page (« chiffres reconstitués… »). Pas de ville ni de provenance avant cette date (non disponibles sur l'offre gratuite).
+- Import effectué le 6/12 : 93 visiteurs réels et 936 pages vues du 20/11 au 6/12 (critère « vrai navigateur » : l'IP+navigateur a aussi chargé les polices/CSS/images du site ; sinon robot). Les ~3 000 « visiteurs uniques » affichés par Cloudflare sont presque tous des robots.
+- « Paiements ouverts » ne compte qu'à partir du 6/12 (avant, surtout nos essais du paiement) et ignore la pièce test. Heure du pied de page forcée en heure de Paris.

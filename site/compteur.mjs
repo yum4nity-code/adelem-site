@@ -77,7 +77,9 @@ export class Compteur {
       const depuis = jourParis(maintenant - (jours - 1) * 864e5);
       const un = (q, ...a) => this.sql.exec(q, ...a).toArray();
       const total = un(`SELECT COALESCE(SUM(vues),0) AS vues, COALESCE(SUM(visiteurs),0) AS visiteurs FROM jours WHERE jour >= ?`, depuis)[0];
-      const paiements = un(`SELECT COALESCE(SUM(vues),0) AS n FROM pages WHERE jour >= ? AND chemin LIKE '%/acquerir'`, depuis)[0].n;
+      // Formulaires d'achat : seulement depuis la mise en service du compteur (les journaux d'avant mêlent nos propres essais
+      // de mise au point du paiement), et jamais la pièce de test.
+      const paiements = un(`SELECT COALESCE(SUM(vues),0) AS n FROM pages WHERE jour >= ? AND jour >= '2026-12-06' AND chemin LIKE '%/acquerir' AND chemin NOT LIKE '/oeuvres/test/%'`, depuis)[0].n;
       const dims = {};
       for (const d of ['pays', 'ville', 'appareil', 'navigateur', 'source']) {
         dims[d] = un(`SELECT valeur, SUM(n) AS n FROM dims WHERE jour >= ? AND dim = ? GROUP BY valeur ORDER BY n DESC LIMIT 12`, depuis, d);
